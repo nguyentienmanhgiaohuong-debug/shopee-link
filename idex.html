@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đang chuyển hướng đến Shopee...</title>
+    <!-- Sử dụng thư viện Tailwind CSS để thiết kế giao diện hiện đại, tối ưu trên thiết bị di động -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Hiệu ứng xoay tròn cho biểu tượng tải trang (loading spinner) */
+        .loader {
+            border-top-color: #ee4d2d;
+            animation: spinner 1.5s linear infinite;
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- Thẻ thông báo trung tâm (Card) -->
+    <div class="bg-white p-8 rounded-2xl shadow-lg max-w-sm w-full text-center border border-gray-100">
+        <!-- Biểu tượng giỏ hàng giả lập Shopee thân thiện -->
+        <div class="mx-auto mb-4 w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center">
+            <svg class="w-10 h-10 text-[#ee4d2d]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+            </svg>
+        </div>
+
+        <h1 class="text-xl font-bold text-gray-800 mb-2">Đang mở ứng dụng Shopee</h1>
+        <p class="text-gray-500 text-sm mb-6">Vui lòng chờ trong giây lát, hệ thống đang đưa bạn đến ứng dụng Shopee để mua sắm trực tiếp.</p>
+
+        <!-- Spinner hiển thị trạng thái đang xử lý -->
+        <div class="flex justify-center mb-6">
+            <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12"></div>
+        </div>
+
+        <!-- Nút bấm dự phòng kích hoạt thủ công bằng Deep Link -->
+        <a id="fallback-btn" href="#" class="inline-block w-full bg-[#ee4d2d] hover:bg-[#d83a1a] text-white font-semibold py-3 px-6 rounded-xl transition duration-200 shadow-md">
+            Mở Shopee Thủ Công
+        </a>
+        
+        <p class="text-xs text-gray-400 mt-4">Nếu ứng dụng không tự động mở, vui lòng bấm nút phía trên.</p>
+    </div>
+
+    <script>
+        // =====================================================================
+        // CẤU HÌNH: Thay thế đường link Shopee thực tế của bạn tại đây
+        // Hỗ trợ cả link sản phẩm dạng chuẩn, link shop hoặc link tiếp thị liên kết (Affiliate)
+        // =====================================================================
+        const SHOPEE_WEB_URL = "https://s.shopee.vn/7prHtbl2YI"; 
+        // =====================================================================
+
+        /**
+         * Hàm chuyển đổi link Shopee thông thường sang giao thức Deep Link (URL Scheme)
+         * Cấu trúc URL Scheme Shopee Việt Nam: shopeevn://product/shopId/itemId
+         */
+        function convertToDeepLink(webUrl) {
+            try {
+                const url = new URL(webUrl);
+                
+                // Regex kiểm tra xem có phải định dạng link sản phẩm chuẩn: ...-i.shopId.itemId không
+                const productPattern = /-i\.(\d+)\.(\d+)/;
+                const match = url.pathname.match(productPattern);
+                
+                if (match && match[1] && match[2]) {
+                    const shopId = match[1];
+                    const itemId = match[2];
+                    return `shopeevn://product/${shopId}/${itemId}`;
+                }
+                
+                // Nếu là đường dẫn gian hàng (Shop) hoặc các liên kết tiếp thị, thay thế giao thức https bằng shopeevn
+                return webUrl.replace(/^https?:\/\/shopee\.vn/, "shopeevn://");
+            } catch (e) {
+                // Trả về liên kết thay thế cơ bản nếu xảy ra lỗi phân tích cú pháp URL
+                return webUrl.replace(/^https?:\/\/shopee\.vn/, "shopeevn://");
+            }
+        }
+
+        // Tạo chuỗi Deep Link từ link cấu hình phía trên
+        const deepLink = convertToDeepLink(SHOPEE_WEB_URL);
+        
+        // Gán Deep Link vào nút bấm thủ công để người dùng tự click nếu tự động chuyển hướng bị chặn
+        const fallbackBtn = document.getElementById('fallback-btn');
+        fallbackBtn.href = deepLink;
+
+        /**
+         * Hàm thực hiện tự động chuyển hướng người dùng khi tải trang
+         */
+        function redirectToApp() {
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+            if (isIOS || isAndroid) {
+                // Bước 1: Gọi ứng dụng Shopee thông qua URL Scheme nội bộ thiết bị
+                window.location.href = deepLink;
+
+                // Bước 2: Đặt thời gian chờ (Timeout) 1.5 giây.
+                // Nếu ứng dụng Shopee không được cài đặt hoặc trình duyệt chặn mở app,
+                // hệ thống sẽ tự động đưa người dùng đến trang web Shopee thông thường để tiếp tục trải nghiệm.
+                setTimeout(function() {
+                    if (!document.hidden) {
+                        window.location.href = SHOPEE_WEB_URL;
+                    }
+                }, 1500);
+            } else {
+                // Nếu truy cập bằng Máy tính (PC / Laptop), chuyển hướng ngay lập tức đến trang web thông thường
+                window.location.href = SHOPEE_WEB_URL;
+            }
+        }
+
+        // Tự động kích hoạt chuyển hướng ngay khi trình duyệt tải xong toàn bộ tài nguyên
+        window.onload = function() {
+            redirectToApp();
+        };
+    </script>
+</body>
+</html>
